@@ -115,11 +115,17 @@ class GlucoseCoordinator(
             val highThreshold = try { settingsStore.getHighThresholdMmol() } catch (_: Exception) { 10.0 }
             val alertsEnabled = try { settingsStore.getAlertsEnabled() } catch (_: Exception) { true }
             val alertRepeatMinutes = try { settingsStore.getAlertRepeatMinutes() } catch (_: Exception) { 5 }
+            // snapshot.unit is the unit the provider reports its values in,
+            // not what the user wants to see. The app converts for its own
+            // UI; the watch has to do the same, so it needs the user's
+            // choice as a separate field.
+            val displayUnit = try { settingsStore.getUnit() } catch (_: Exception) { "mmol/L" }
             val payload = WatchPayload(
                 glucose = snapshot.glucose ?: return,
                 timestamp = snapshot.timestamp,
                 trend = trendSymbol,
                 unit = snapshot.unit,
+                displayUnit = displayUnit,
                 iob = snapshot.iob,
                 delta = delta,
                 batteryPercent = snapshot.batteryPercent,

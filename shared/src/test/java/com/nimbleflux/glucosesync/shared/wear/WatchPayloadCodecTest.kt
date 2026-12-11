@@ -3,6 +3,7 @@ package com.nimbleflux.glucosesync.shared.wear
 import com.google.android.gms.wearable.DataMap
 import com.nimbleflux.glucosesync.shared.domain.GlucoseHistoryPoint
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -13,7 +14,9 @@ class WatchPayloadCodecTest {
         glucose = 6.4,
         timestamp = 1_700_000_000L,
         trend = "\u2191",
+        // Values are mmol/L; the user wants them shown in mg/dL.
         unit = "mmol/L",
+        displayUnit = "mg/dL",
         iob = 1.25,
         delta = 0.4,
         batteryPercent = 0.83,
@@ -45,6 +48,7 @@ class WatchPayloadCodecTest {
         assertEquals(fullPayload.timestamp, d.timestamp)
         assertEquals(fullPayload.trend, d.trend)
         assertEquals(fullPayload.unit, d.unit)
+        assertEquals(fullPayload.displayUnit, d.displayUnit)
         assertEquals(fullPayload.iob!!, d.iob!!, 0.0001)
         assertEquals(fullPayload.delta!!, d.delta!!, 0.0001)
         assertEquals(fullPayload.batteryPercent!!, d.batteryPercent!!, 0.0001)
@@ -67,6 +71,37 @@ class WatchPayloadCodecTest {
         val payload = fullPayload.copy(alertsEnabled = false)
         val decoded = WatchPayloadCodec.fromDataMap(WatchPayloadCodec.toDataMap(payload))!!
         assertEquals(false, decoded.alertsEnabled)
+    }
+
+    @Test
+    fun encode_displayUnitIsOnlyALabelValuesStayMmol() {
+        // A watch build that predates displayUnit ignores the key and must see
+        // exactly the payload it always saw: mmol/L values labelled "mmol/L".
+        val dataMap = WatchPayloadCodec.toDataMap(fullPayload)
+        assertEquals("mmol/L", dataMap.getString("unit"))
+        assertEquals("mg/dL", dataMap.getString("displayUnit"))
+        assertEquals(6.4, dataMap.getDouble("glucose"), 0.0001)
+    }
+
+    @Test
+    fun encode_omitsDisplayUnitWhenAbsent() {
+        val dataMap = WatchPayloadCodec.toDataMap(fullPayload.copy(displayUnit = null))
+        assertFalse(dataMap.containsKey("displayUnit"))
+        assertEquals("mmol/L", dataMap.getString("unit"))
+    }
+
+    @Test
+    fun decode_phoneBuildWithoutDisplayUnit_leavesItNull() {
+        // What every phone build up to 1.5.0 sends: no displayUnit key.
+        val dataMap = DataMap().apply {
+            putDouble("glucose", 5.5)
+            putLong("timestamp", 100L)
+            putString("trend", "\u2192")
+            putString("unit", "mmol/L")
+        }
+        val decoded = WatchPayloadCodec.fromDataMap(dataMap)!!
+        assertNull(decoded.displayUnit)
+        assertEquals("mmol/L", decoded.unit)
     }
 
     @Test
@@ -114,6 +149,7 @@ class WatchPayloadCodecTest {
         assertNull(d.alertRepeatMinutes)
         assertNull(d.timeInRange)
         assertNull(d.averageGlucose)
+        assertNull(d.displayUnit)
         assertEquals(emptyList<GlucoseHistoryPoint>(), d.history)
     }
 

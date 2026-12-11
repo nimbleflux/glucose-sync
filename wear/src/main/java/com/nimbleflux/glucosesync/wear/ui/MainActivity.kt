@@ -53,6 +53,8 @@ import com.nimbleflux.glucosesync.wear.repository.WatchSettings
 import com.nimbleflux.glucosesync.wear.repository.WatchDisplaySettings
 import com.nimbleflux.glucosesync.wear.repository.WatchWindowStats
 import com.nimbleflux.glucosesync.wear.repository.computeWindowStats
+import com.nimbleflux.glucosesync.wear.repository.formatDeltaInUnit
+import com.nimbleflux.glucosesync.wear.repository.formatInUnit
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
@@ -389,7 +391,7 @@ private fun GlucoseHero(state: WatchGlucoseState) {
                 )
             }
             Text(
-                text = String.format("%.1f", state.glucose),
+                text = state.glucose.formatInUnit(state.unit),
                 fontSize = 40.sp,
                 fontWeight = FontWeight.Bold,
                 color = color
@@ -413,7 +415,7 @@ private fun GlucoseHero(state: WatchGlucoseState) {
                     else -> MaterialTheme.colors.primary
                 }
                 Text(
-                    text = (if (delta >= 0) "+" else "") + String.format("%.1f", delta),
+                    text = delta.formatDeltaInUnit(state.unit),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = deltaColor
@@ -459,7 +461,7 @@ private fun StatsRow(
         stats?.averageGlucose?.let { avg ->
             StatChip(
                 label = "Avg",
-                value = String.format("%.1f", avg),
+                value = avg.formatInUnit(state.unit),
                 color = MaterialTheme.colors.onSurfaceVariant
             )
         }
@@ -468,7 +470,7 @@ private fun StatsRow(
             val low = graphHistory.minOf { it.second }
             StatChip(
                 label = "Range",
-                value = String.format("%.1f / %.1f", low, high),
+                value = "${low.formatInUnit(state.unit)} / ${high.formatInUnit(state.unit)}",
                 color = MaterialTheme.colors.onSurfaceVariant
             )
         }
@@ -610,7 +612,7 @@ private fun StaleGlucoseScreen(state: WatchGlucoseState, onRefresh: () -> Unit) 
                 }
             }
             Text(
-                text = String.format("%.1f", state.glucose),
+                text = state.glucose.formatInUnit(state.unit),
                 fontSize = 28.sp,
                 color = MaterialTheme.colors.onSurfaceVariant
             )
