@@ -7,6 +7,8 @@ import androidx.wear.watchface.complications.datasource.ComplicationDataSourceSe
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import com.nimbleflux.glucosesync.wear.R
 import com.nimbleflux.glucosesync.wear.repository.GlucoseRepository
+import com.nimbleflux.glucosesync.wear.repository.formatDeltaInUnit
+import com.nimbleflux.glucosesync.wear.repository.formatInUnit
 import com.nimbleflux.glucosesync.wear.ui.MainActivity
 
 class GlucoseDeltaComplicationProviderService : ComplicationDataSourceService() {
@@ -40,9 +42,8 @@ class GlucoseDeltaComplicationProviderService : ComplicationDataSourceService() 
             return
         }
 
-        val glucoseText = String.format("%.1f", glucose)
-        val sign = if (delta != null && delta >= 0) "+" else ""
-        val deltaPart = if (delta != null) " (${sign}${String.format("%.1f", delta)})" else ""
+        val glucoseText = glucose.formatInUnit(unit)
+        val deltaPart = delta?.let { " (${it.formatDeltaInUnit(unit)})" } ?: ""
         val displayText = "$glucoseText$deltaPart"
 
         val data = when (request.complicationType) {

@@ -8,6 +8,8 @@ import androidx.wear.watchface.complications.datasource.ComplicationDataSourceSe
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import com.nimbleflux.glucosesync.wear.R
 import com.nimbleflux.glucosesync.wear.repository.GlucoseRepository
+import com.nimbleflux.glucosesync.wear.repository.formatInUnit
+import com.nimbleflux.glucosesync.wear.repository.toDisplayUnit
 import com.nimbleflux.glucosesync.wear.ui.MainActivity
 
 class GlucoseComplicationProviderService : ComplicationDataSourceService() {
@@ -69,12 +71,11 @@ class GlucoseComplicationProviderService : ComplicationDataSourceService() {
             return
         }
 
-        val highMmol = prefs.getFloat("high_threshold_mmol", 10.0f)
-        val isMmol = unit == "mmol/L"
-        val maxVal = if (isMmol) highMmol * 1.5f else highMmol * 1.5f * 18f
-        val displayGlucose = if (isMmol) glucose else glucose * 18f
+        val highMmol = prefs.getFloat("high_threshold_mmol", 10.0f).toDouble()
+        val maxVal = (highMmol * 1.5).toDisplayUnit(unit).toFloat()
+        val displayGlucose = glucose.toDouble().toDisplayUnit(unit).toFloat()
 
-        val glucoseText = String.format("%.1f", displayGlucose)
+        val glucoseText = glucose.toDouble().formatInUnit(unit)
         val glucoseContentDesc = getString(R.string.complication_content_description_glucose, glucoseText, unit)
 
         val data = when (request.complicationType) {

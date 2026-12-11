@@ -530,6 +530,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             settingsStore.setUnit(unit)
             _uiState.update { it.copy(glucoseUnit = unit) }
+            syncSettingsToWatch()
         }
     }
 
@@ -537,7 +538,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             settingsStore.setAlertsEnabled(enabled)
             _uiState.update { it.copy(alertsEnabled = enabled) }
-            syncAlertSettingsToWatch()
+            syncSettingsToWatch()
         }
     }
 
@@ -545,7 +546,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             settingsStore.setHighThresholdMmol(mmol)
             _uiState.update { it.copy(highThresholdMmol = mmol) }
-            syncAlertSettingsToWatch()
+            syncSettingsToWatch()
         }
     }
 
@@ -553,7 +554,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             settingsStore.setLowThresholdMmol(mmol)
             _uiState.update { it.copy(lowThresholdMmol = mmol) }
-            syncAlertSettingsToWatch()
+            syncSettingsToWatch()
         }
     }
 
@@ -568,19 +569,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             settingsStore.setAlertRepeatMinutes(minutes)
             _uiState.update { it.copy(alertRepeatMinutes = minutes) }
-            syncAlertSettingsToWatch()
+            syncSettingsToWatch()
         }
     }
 
     /**
-     * Re-push the last known reading to the watch right after an alert
-     * setting changed, so the watch picks up the new toggle/thresholds
-     * immediately. Without this the watch would keep the old behaviour
-     * until the next poll — up to 5 minutes when the phone app is
-     * backgrounded. No-op before the first successful fetch; the next
-     * regular poll covers it then.
+     * Re-push the last known reading to the watch right after a setting the
+     * watch mirrors changed (alerts, or the glucose unit), so the watch picks
+     * up the new toggle/thresholds/unit immediately. Without this the watch
+     * would keep the old behaviour until the next poll — up to 5 minutes when
+     * the phone app is backgrounded. No-op before the first successful fetch;
+     * the next regular poll covers it then.
      */
-    private fun syncAlertSettingsToWatch() {
+    private fun syncSettingsToWatch() {
         val last = lastProcessed ?: return
         viewModelScope.launch {
             coordinator.pushToWatch(last.snapshot, last.history, last.trend.symbol, last.delta)

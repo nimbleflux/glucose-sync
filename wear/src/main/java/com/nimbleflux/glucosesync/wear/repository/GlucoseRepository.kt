@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 data class WatchGlucoseState(
     val glucose: Double = 0.0,
+    /** Unit to render in — the phone's display preference, not the unit the
+     *  values are stored in (mmol/L). Convert with formatInUnit. */
     val unit: String = "mmol/L",
     val trend: String = "",
     val timestamp: Long = 0L,
@@ -232,17 +234,9 @@ class GlucoseRepository private constructor(context: Context) {
             nm.createNotificationChannel(channel)
         }
 
-        val glucoseText = if (state.unit == "mg/dL") {
-            String.format("%.0f %s", glucose * 18, state.unit)
-        } else {
-            String.format("%.1f %s", glucose, state.unit)
-        }
+        val glucoseText = "${glucose.formatInUnit(state.unit)} ${state.unit}"
         val threshold = if (isHigh) state.highThreshold else state.lowThreshold
-        val thresholdText = if (state.unit == "mg/dL") {
-            String.format("%.0f", threshold * 18)
-        } else {
-            String.format("%.1f", threshold)
-        }
+        val thresholdText = threshold.formatInUnit(state.unit)
         val comparison = if (isHigh) "above" else "below"
         val title = if (isHigh) "Glucose is high" else "Glucose is low"
 

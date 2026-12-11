@@ -9,7 +9,14 @@ data class WatchPayload(
     val glucose: Double,
     val timestamp: Long,
     val trend: String,
+    /** Unit of the values in this payload (mmol/L) — the unit readings are
+     *  stored in. Not the unit to render in; that is [displayUnit]. */
     val unit: String,
+    /** The unit the user picked on the phone ("mmol/L" or "mg/dL"). The watch
+     *  converts mmol/L values into it for display. Null when the phone build
+     *  predates the field — the watch then renders in [unit], as those builds
+     *  always did. */
+    val displayUnit: String? = null,
     val iob: Double? = null,
     val delta: Double? = null,
     val batteryPercent: Double? = null,
@@ -50,6 +57,7 @@ object WatchPayloadCodec {
     private const val KEY_TIMESTAMP = "timestamp"
     private const val KEY_TREND = "trend"
     private const val KEY_UNIT = "unit"
+    private const val KEY_DISPLAY_UNIT = "displayUnit"
     private const val KEY_IOB = "iob"
     private const val KEY_DELTA = "delta"
     private const val KEY_BATTERY = "batteryPercent"
@@ -79,6 +87,7 @@ object WatchPayloadCodec {
         dataMap.putLong(KEY_TIMESTAMP, payload.timestamp)
         dataMap.putString(KEY_TREND, payload.trend)
         dataMap.putString(KEY_UNIT, payload.unit)
+        payload.displayUnit?.let { dataMap.putString(KEY_DISPLAY_UNIT, it) }
         payload.iob?.let { dataMap.putDouble(KEY_IOB, it) }
         payload.delta?.let { dataMap.putDouble(KEY_DELTA, it) }
         payload.batteryPercent?.let { dataMap.putDouble(KEY_BATTERY, it) }
@@ -113,6 +122,7 @@ object WatchPayloadCodec {
             timestamp = dataMap.getLong(KEY_TIMESTAMP),
             trend = dataMap.getString(KEY_TREND, ""),
             unit = dataMap.getString(KEY_UNIT, "mmol/L"),
+            displayUnit = dataMap.getStringOrNull(KEY_DISPLAY_UNIT),
             iob = dataMap.getDoubleOrNull(KEY_IOB),
             delta = dataMap.getDoubleOrNull(KEY_DELTA),
             batteryPercent = dataMap.getDoubleOrNull(KEY_BATTERY),
@@ -135,6 +145,9 @@ object WatchPayloadCodec {
 
     private fun DataMap.getLongOrNull(key: String): Long? =
         if (containsKey(key)) getLong(key) else null
+
+    private fun DataMap.getStringOrNull(key: String): String? =
+        if (containsKey(key)) getString(key) else null
 
     private fun DataMap.getBooleanOrNull(key: String): Boolean? =
         if (containsKey(key)) getBoolean(key) else null

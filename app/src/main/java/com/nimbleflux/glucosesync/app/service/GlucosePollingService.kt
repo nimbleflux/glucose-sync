@@ -194,7 +194,10 @@ class GlucosePollingService : android.app.Service() {
                         lastGlucose = glucose
                         lastTrend = processed.trend.symbol
                         lastDelta = processed.delta
-                        lastUnit = snapshot.unit
+                        // Render in the unit the user picked, not the unit the
+                        // provider reports its values in — the same choice the
+                        // watch payload and the in-app UI make.
+                        lastUnit = try { settingsStore.getUnit() } catch (_: Exception) { "mmol/L" }
                         lastBattery = snapshot.batteryPercent
                         lastTimestamp = snapshot.timestamp
 
@@ -211,7 +214,7 @@ class GlucosePollingService : android.app.Service() {
 
                         alertManager.checkAndAlert(
                             glucoseMmol = glucose,
-                            unit = snapshot.unit,
+                            unit = lastUnit,
                             highThresholdMmol = high,
                             lowThresholdMmol = low,
                             alertsEnabled = alertsEnabled,

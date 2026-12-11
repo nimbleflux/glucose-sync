@@ -26,34 +26,29 @@ object GlucoseNotificationBuilder {
     ): Notification {
         val glucoseVal = glucose?.takeIf { it > 0.0 } ?: return buildDefault(context, channelId)
 
-        val isMmol = unit == "mmol/L"
-        val displayGlucose = if (isMmol) glucoseVal else glucoseVal * 18
-        val glucoseText = String.format("%.1f", displayGlucose)
-
-        val sign = if (delta != null && delta >= 0) "+" else ""
-        val deltaText = if (delta != null) " (${sign}${String.format("%.1f", delta)})" else ""
+        val display = notificationDisplay(glucoseVal, delta, unit)
 
         val timeText = formatTime(timestamp)
         val batteryText = if (batteryPercent != null) {
             " ${context.getString(R.string.notification_battery_format, (batteryPercent * 100).toInt())}"
         } else ""
 
-        val color = glucoseColor(glucoseVal, isMmol)
+        val color = Color.parseColor(display.glucoseColor)
 
         val collapsedView = RemoteViews(context.packageName, R.layout.notification_glucose_collapsed).apply {
-            setTextViewText(R.id.notification_glucose, glucoseText)
+            setTextViewText(R.id.notification_glucose, display.glucoseText)
             setTextViewText(R.id.notification_trend, trend)
-            setTextViewText(R.id.notification_unit, unit)
-            setTextViewText(R.id.notification_delta, deltaText)
+            setTextViewText(R.id.notification_unit, display.unit)
+            setTextViewText(R.id.notification_delta, display.deltaText)
             setTextViewText(R.id.notification_battery, batteryText)
             setTextColor(R.id.notification_glucose, color)
         }
 
         val expandedView = RemoteViews(context.packageName, R.layout.notification_glucose_expanded).apply {
-            setTextViewText(R.id.notification_glucose, glucoseText)
+            setTextViewText(R.id.notification_glucose, display.glucoseText)
             setTextViewText(R.id.notification_trend, trend)
-            setTextViewText(R.id.notification_unit, unit)
-            setTextViewText(R.id.notification_delta, deltaText)
+            setTextViewText(R.id.notification_unit, display.unit)
+            setTextViewText(R.id.notification_delta, display.deltaText)
             setTextViewText(R.id.notification_time, timeText)
             setTextViewText(R.id.notification_battery, batteryText)
             setTextColor(R.id.notification_glucose, color)
@@ -102,14 +97,42 @@ object GlucoseNotificationBuilder {
             }
         }
     }
+}
 
-    private fun glucoseColor(glucoseMmol: Double, isMmol: Boolean): Int {
-        val g = if (isMmol) glucoseMmol else glucoseMmol / 18
-        return when {
-            g < 3.9 -> Color.parseColor("#EF5350")
-            g > 10.0 -> Color.parseColor("#EF5350")
-            g < 4.4 || g > 9.0 -> Color.parseColor("#FFA726")
-            else -> Color.parseColor("#66BB6A")
-        }
-    }
+/**
+ * What the ongoing notification shows for one reading. [GlucoseNotificationBuilder.build]
+ * needs RemoteViews, which unit tests can't construct, so the unit handling
+ * lives here as a pure function.
+ *
+ * [glucoseMmol] and [deltaMmol] are in mmol/L, the unit readings are passed
+ * around in; [unit] is the unit the user picked to see them in.
+ */
+internal data class NotificationDisplay(
+    val glucoseText: String,
+    val deltaText: String,
+    /** Colour of the glucose value, e.g. "#EF5350". */
+    val glucoseColor: String,
+    val unit: String
+)
+
+internal fun notificationDisplay(glucoseMmol: Double, deltaMmol: Double?, unit: String): NotificationDisplay {
+    // Same conversion as the in-app dashboard (GlucoseScreen).
+    val displayGlucose = if (unit == "mmol/L") glucoseMmol else glucoseMmol * 18
+    val displayDelta = deltaMmol?.let { if (unit == "mmol/L") it else it * 18 }
+
+    return NotificationDisplay(
+        glucoseText = String.format("%.1f", displayGlucose),
+        deltaText = if (displayDelta != null) {
+            " (${if (displayDelta >= 0) "+" else ""}${String.format("%.1f", displayDelta)})"
+        } else "",
+        glucoseColor = glucoseColor(glucoseMmol),
+        unit = unit
+    )
+}
+
+private fun glucoseColor(glucoseMmol: Double): String = when {
+    glucoseMmol < 3.9 -> "#EF5350"
+    glucoseMmol > 10.0 -> "#EF5350"
+    glucoseMmol < 4.4 || glucoseMmol > 9.0 -> "#FFA726"
+    else -> "#66BB6A"
 }

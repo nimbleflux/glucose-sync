@@ -21,7 +21,15 @@ class GlucoseDataReceiver : WearableListenerService() {
                 val glucose = map.getDouble("glucose")
                 val timestamp = map.getLong("timestamp")
                 val trend = map.getString("trend", "")
-                val unit = map.getString("unit", "mmol/L")
+                // Readings arrive in mmol/L; this is the unit to render them
+                // in, mirrored from the phone's setting. Phone builds that
+                // predate displayUnit only send "unit", so fall back to that —
+                // it is what those builds always rendered in.
+                val unit = if (map.containsKey("displayUnit")) {
+                    map.getString("displayUnit", "mmol/L")
+                } else {
+                    map.getString("unit", "mmol/L")
+                }
 
                 Log.d(TAG, "Received glucose: $glucose $unit at $timestamp")
 

@@ -13,6 +13,7 @@ import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.nimbleflux.glucosesync.wear.repository.GlucoseRepository
+import com.nimbleflux.glucosesync.wear.repository.formatInUnit
 import java.util.concurrent.TimeUnit
 
 class GlucoseTileService : TileService() {
@@ -53,11 +54,7 @@ class GlucoseTileService : TileService() {
 
         val now = System.currentTimeMillis() / 1000
         val ageMin = ((now - state.timestamp) / 60).toInt().coerceAtLeast(0)
-        val glucoseText = if (state.unit == "mg/dL") {
-            String.format("%.0f %s", state.glucose * 18, state.unit)
-        } else {
-            String.format("%.1f %s", state.glucose, state.unit)
-        }
+        val glucoseText = "${state.glucose.formatInUnit(state.unit)} ${state.unit}"
         val trendText = state.trend.ifBlank { "" }
         val ageText = if (ageMin < 1) "now" else "${ageMin}m ago"
         val inRange = state.glucose in state.lowThreshold..state.highThreshold
