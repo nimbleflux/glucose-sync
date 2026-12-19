@@ -39,6 +39,13 @@ class GlucoseErrorTest {
     }
 
     @Test
+    fun rateLimited_roundsUpToWholeMinutes() {
+        assertEquals(300L, GlucoseError.RateLimited(300).retryAfterSeconds)
+        assertEquals("Too many requests. Try again in a minute.", GlucoseError.RateLimited(60).message)
+        assertEquals("Too many requests. Try again in 5 minutes.", GlucoseError.RateLimited(241).message)
+    }
+
+    @Test
     fun parseError_acceptsOptionalCause() {
         val withCause = GlucoseError.ParseError("missing field", java.io.IOException("boom"))
         assertNotNull(withCause.cause)
@@ -57,6 +64,7 @@ class GlucoseErrorTest {
             GlucoseError.NoPatients,
             GlucoseError.NoData,
             GlucoseError.NetworkError(java.io.IOException("x")),
+            GlucoseError.RateLimited(300),
             GlucoseError.ServerError(500, "boom"),
             GlucoseError.ParseError("x"),
             GlucoseError.Unknown("x")
@@ -76,6 +84,7 @@ class GlucoseErrorTest {
             is GlucoseError.NoPatients -> "empty"
             is GlucoseError.NoData -> "no data"
             is GlucoseError.NetworkError -> "net"
+            is GlucoseError.RateLimited -> "throttled"
             is GlucoseError.ServerError -> "server ${error.code}"
             is GlucoseError.ParseError -> "parse"
             is GlucoseError.Unknown -> "unknown"

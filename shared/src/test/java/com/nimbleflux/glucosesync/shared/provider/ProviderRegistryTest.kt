@@ -25,6 +25,15 @@ class ProviderRegistryTest {
     }
 
     @Test
+    fun polling_isRateLimitedOnlyForLibreLinkUp() {
+        // Only Abbott is known to lock an account that polls too often; the
+        // others keep the 60 s in-app refresh.
+        val context = android.app.Application()
+        assertTrue(ProviderRegistry.create("libre_linkup", context).isPollingRateLimited())
+        assertFalse(ProviderRegistry.create("nightscout", context).isPollingRateLimited())
+    }
+
+    @Test
     fun getConfig_unknownId_returnsNull() {
         assertEquals(null, ProviderRegistry.getConfig("does-not-exist"))
     }

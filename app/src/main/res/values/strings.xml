@@ -22,6 +22,8 @@
     <string name="checklist_sensor_active">Ensure your sensor is active</string>
     <string name="checklist_open_easysense">Open EasySense on your phone</string>
     <string name="checklist_data_syncs">Data syncs automatically</string>
+    <string name="checklist_libre_sensor_active">Check that your sensor is active in the LibreLinkUp app</string>
+    <string name="checklist_libre_single_app">Close the LibreLinkUp app — Abbott may refuse requests while another app uses the same account</string>
     <string name="xdrip_waiting_title">Waiting for xDrip+</string>
     <string name="xdrip_waiting_body">GlucoseSync is listening for readings from xDrip+. The first reading arrives within ~5 minutes, or instantly if the xDrip Web Service is enabled.</string>
     <string name="checklist_xdrip_broadcast">In xDrip+ → Inter-App Settings, turn ON \"Broadcast Locally\"</string>
@@ -116,6 +118,11 @@
     <string name="error_something_wrong">Something went wrong</string>
     <string name="error_auth_expired">Authentication expired. Try signing in again.</string>
     <string name="error_could_not_fetch">Could not fetch data</string>
+    <string name="error_load_failed_title">Couldn\'t load glucose data</string>
+    <plurals name="error_throttled">
+        <item quantity="one">Too many requests — the server is refusing this account for now. This happens when another app uses the same account at the same time, or data is requested too often. Try again in %1$d minute.</item>
+        <item quantity="other">Too many requests — the server is refusing this account for now. This happens when another app uses the same account at the same time, or data is requested too often. Try again in %1$d minutes.</item>
+    </plurals>
     <string name="state_high">HIGH</string>
     <string name="state_low">LOW</string>
     <string name="notification_channel_alert">Glucose alert</string>

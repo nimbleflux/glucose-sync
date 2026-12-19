@@ -188,6 +188,7 @@ class MainActivity : ComponentActivity() {
                             isRefreshing = state.isRefreshing,
                             error = state.error,
                             refreshError = state.refreshError,
+                            loadFailed = state.loadFailed,
                             history = state.historyDisplay,
                             highThreshold = state.highThreshold,
                             lowThreshold = state.lowThreshold,

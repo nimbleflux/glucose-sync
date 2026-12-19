@@ -45,6 +45,8 @@ data class MainUiState(
     val lastUpdate: Long? = null,
     val error: String? = null,
     val refreshError: String? = null,
+    /** True when the last fetch itself failed, as opposed to a sensor that is off. */
+    val loadFailed: Boolean = false,
     val realname: String = "",
     val sensorActive: Boolean = false,
     val isDemo: Boolean = false,
@@ -404,7 +406,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         autoRefreshJob?.cancel()
         autoRefreshJob = viewModelScope.launch {
             while (true) {
-                delay(60_000)
+                // A provider whose cloud throttles polling (LibreLinkUp) is
+                // asked at the user's interval, as the background service does;
+                // the others keep the snappier 60 s loop.
+                val intervalMs = if (provider?.isPollingRateLimited() == true) {
+                    _uiState.value.pollingIntervalMinutes * 60_000L
+                } else {
+                    60_000L
+                }
+                delay(intervalMs)
                 // Skip when the app is backgrounded - the foreground service
                 // (5 min loop) keeps alerts flowing without burning battery
                 // on UI refreshes nobody sees.
@@ -481,6 +491,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                                 sensorActive = snapshot.sensorActive,
                                 trend = processed.trend.symbol,
                                 error = if (!snapshot.sensorActive) getApplication<Application>().getString(R.string.error_no_sensor) else null,
+                                loadFailed = false,
                                 history = processed.history,
                                 iob = snapshot.iob,
                                 delta = processed.delta,
@@ -504,6 +515,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val msg = when (e) {
                             is GlucoseError.SessionExpired -> app.getString(R.string.error_auth_expired)
                             is GlucoseError.NetworkError -> app.getString(R.string.error_no_internet)
+                            is GlucoseError.RateLimited -> {
+                                val minutes = ((e.retryAfterSeconds + 59) / 60).toInt().coerceAtLeast(1)
+                                app.resources.getQuantityString(R.plurals.error_throttled, minutes, minutes)
+                            }
                             is GlucoseError -> e.message
                             else -> when {
                                 e.message?.contains("Unable to resolve") == true -> app.getString(R.string.error_no_internet)
@@ -518,7 +533,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             if (hasPriorData) {
                                 it.copy(isLoading = false, isRefreshing = false, refreshError = msg)
                             } else {
-                                it.copy(isLoading = false, isRefreshing = false, error = msg)
+                                it.copy(isLoading = false, isRefreshing = false, error = msg, loadFailed = true)
                             }
                         }
                     }
