@@ -12,8 +12,8 @@ android {
         applicationId = "com.nimbleflux.glucosesync"
         minSdk = 30
         targetSdk = 36
-        versionCode = 100049
-        versionName = "1.5.1"
+        versionCode = 100050
+        versionName = "1.5.2"
     }
 
     signingConfigs {
