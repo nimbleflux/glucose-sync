@@ -10,12 +10,7 @@ data class LibreLoginRequest(
     val password: String
 )
 
-@Serializable
-data class LibreLoginResponse(
-    val status: Int = -1,
-    val data: LibreLoginData? = null
-)
-
+/** Payload of a sign-in. The envelope around it is read by [LibreReply]. */
 @Serializable
 data class LibreLoginData(
     val user: LibreUser? = null,
@@ -43,11 +38,11 @@ data class LibreAuthTicket(
     val duration: Long = 0
 )
 
-@Serializable
-data class LibreConnectionsResponse(
-    val status: Int = -1,
-    val data: List<LibreConnection>? = null
-)
+// Abbott delivers a new reading every 1-5 minutes (10-15 when the Libre app
+// uploads slowly), so a current reading no older than this means the sensor
+// is live. A sensor that has ended keeps reporting its last reading, so age
+// is what separates live from ended.
+private const val RECENT_READING_WINDOW_SEC = 30 * 60L
 
 @Serializable
 data class LibreConnection(
@@ -62,13 +57,43 @@ data class LibreConnection(
     val uom: Int = 0,
     val sensor: LibreSensor? = null,
     val glucoseMeasurement: LibreGlucoseMeasurement? = null,
+    val glucoseItem: LibreGlucoseMeasurement? = null,
     val created: Long = 0
 ) : com.nimbleflux.glucosesync.shared.provider.Connection {
     override val id: String get() = patientId
     val fullName: String get() = "$firstName $lastName".trim()
     override val displayName: String get() = fullName
-    override val sensorActive: Boolean get() = sensor?.s == true
-    override val lastGlucoseMmol: Double? get() = glucoseMeasurement?.Value
+
+    /**
+     * Abbott reports the current reading twice, as `glucoseMeasurement` and
+     * `glucoseItem`. Read whichever is present so a response carrying only
+     * one of them still yields a value.
+     */
+    val currentReading: LibreGlucoseMeasurement?
+        get() = glucoseMeasurement ?: glucoseItem
+
+    /**
+     * `sensor.s` is not the "sensor is running" flag it looks like: Abbott
+     * sends false for plenty of connections that stream live readings, and
+     * omits it entirely on older responses. Trust the flag when it is set,
+     * and otherwise treat a recent non-zero reading as proof of an active
+     * sensor — gating on the flag alone shows "No sensor data" for a working
+     * sensor.
+     */
+    override val sensorActive: Boolean
+        get() {
+            if (sensor?.s == true) return true
+            val reading = currentReading ?: return false
+            if ((reading.ValueInMgPerDl ?: 0) <= 0) return false
+            val readingEpochSec = LibreTimestamp.parseToEpochSeconds(reading.FactoryTimestamp ?: reading.Timestamp)
+            // An unparsable timestamp is no reason to hide a reading Abbott sent.
+            return readingEpochSec <= 0 ||
+                System.currentTimeMillis() / 1000 - readingEpochSec <= RECENT_READING_WINDOW_SEC
+        }
+
+    // `Value` follows the account's display unit (mg/dL or mmol/L), so derive
+    // mmol/L from the always-mg/dL field instead.
+    override val lastGlucoseMmol: Double? get() = currentReading?.ValueInMgPerDl?.let { it / 18.0 }
     override val displayUnit: String get() = if (uom == 1) "mg/dL" else "mmol/L"
 }
 
@@ -97,12 +122,7 @@ data class LibreGlucoseMeasurement(
     val isLow: Boolean? = null
 )
 
-@Serializable
-data class LibreGraphResponse(
-    val status: Int = -1,
-    val data: LibreGraphData? = null
-)
-
+/** Payload of the graph call: the connection as it stands, plus its history. */
 @Serializable
 data class LibreGraphData(
     val connection: LibreConnection? = null,

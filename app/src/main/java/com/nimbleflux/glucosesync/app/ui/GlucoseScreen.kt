@@ -43,6 +43,7 @@ fun GlucoseScreen(
     isRefreshing: Boolean,
     error: String?,
     refreshError: String?,
+    loadFailed: Boolean = false,
     history: List<GlucoseHistoryPoint>,
     highThreshold: Double,
     lowThreshold: Double,
@@ -211,7 +212,7 @@ fun GlucoseScreen(
                         onWindowHoursChange = onWindowHoursChange
                     )
                 } else {
-                    InactiveSection(error, providerId ?: "")
+                    InactiveSection(error, loadFailed, providerId ?: "")
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -685,7 +686,7 @@ private fun StatCard(
 }
 
 @Composable
-private fun InactiveSection(error: String?, providerId: String = "") {
+private fun InactiveSection(error: String?, loadFailed: Boolean, providerId: String = "") {
     val isXdrip = providerId == "xdrip"
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
@@ -701,7 +702,13 @@ private fun InactiveSection(error: String?, providerId: String = "") {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f))
             Spacer(modifier = Modifier.height(20.dp))
             Text(
-                stringResource(if (isXdrip) R.string.xdrip_waiting_title else R.string.no_sensor_data),
+                // A failed fetch is not a missing sensor; saying so hid every
+                // sign-in and throttling problem behind "No sensor data".
+                stringResource(when {
+                    isXdrip -> R.string.xdrip_waiting_title
+                    loadFailed -> R.string.error_load_failed_title
+                    else -> R.string.no_sensor_data
+                }),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -713,26 +720,41 @@ private fun InactiveSection(error: String?, providerId: String = "") {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(20.dp))
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (isXdrip) {
-                        ChecklistRow(stringResource(R.string.checklist_xdrip_broadcast))
-                        Spacer(modifier = Modifier.height(6.dp))
-                        ChecklistRow(stringResource(R.string.checklist_xdrip_running))
-                        Spacer(modifier = Modifier.height(6.dp))
-                        ChecklistRow(stringResource(R.string.checklist_xdrip_webservice))
-                    } else {
-                        ChecklistRow(stringResource(R.string.checklist_sensor_active))
-                        Spacer(modifier = Modifier.height(6.dp))
-                        ChecklistRow(stringResource(R.string.checklist_open_easysense))
-                        Spacer(modifier = Modifier.height(6.dp))
-                        ChecklistRow(stringResource(R.string.checklist_data_syncs))
+            // The checklist is about sensor state; after a failed fetch the
+            // error text above already says what went wrong.
+            if (!loadFailed) {
+                Spacer(modifier = Modifier.height(20.dp))
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        checklistFor(providerId).forEachIndexed { index, step ->
+                            if (index > 0) Spacer(modifier = Modifier.height(6.dp))
+                            ChecklistRow(stringResource(step))
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** Steps that only apply to one provider's app are offered to that provider's users only. */
+private fun checklistFor(providerId: String): List<Int> = when (providerId) {
+    "xdrip" -> listOf(
+        R.string.checklist_xdrip_broadcast,
+        R.string.checklist_xdrip_running,
+        R.string.checklist_xdrip_webservice
+    )
+    "medtrum" -> listOf(
+        R.string.checklist_sensor_active,
+        R.string.checklist_open_easysense,
+        R.string.checklist_data_syncs
+    )
+    "libre_linkup" -> listOf(
+        R.string.checklist_libre_sensor_active,
+        R.string.checklist_libre_single_app,
+        R.string.checklist_data_syncs
+    )
+    else -> listOf(R.string.checklist_sensor_active, R.string.checklist_data_syncs)
 }
 
 @Composable

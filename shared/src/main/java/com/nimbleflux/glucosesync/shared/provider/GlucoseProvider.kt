@@ -29,10 +29,18 @@ interface GlucoseProvider {
     fun supportsPump(): Boolean = false
 
     /**
-     * Static — does this provider compute delta server-side?
+     * Static — does the provider compute delta server-side?
      * When false, callers should fall back to GlucoseAggregator.computeDelta.
      */
     fun supportsDelta(): Boolean = false
+
+    /**
+     * Static — true when the provider's cloud API throttles clients that poll
+     * too often (LibreLinkUp locks the account). The in-app refresh loop then
+     * runs at the user's polling interval, the cadence the background service
+     * already uses, instead of the default 60 s.
+     */
+    fun isPollingRateLimited(): Boolean = false
 
     /**
      * List monitored connections. Empty if supportsConnections() is false or

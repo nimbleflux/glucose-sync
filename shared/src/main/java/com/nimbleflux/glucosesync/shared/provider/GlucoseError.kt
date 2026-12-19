@@ -30,6 +30,16 @@ sealed class GlucoseError(
 
     class NetworkError(cause: Throwable) : GlucoseError("No internet connection", cause)
 
+    /**
+     * The provider's API is refusing this account for now. [retryAfterSeconds]
+     * is how long Abbott asked us to wait (0 when it didn't say).
+     */
+    class RateLimited(val retryAfterSeconds: Long) : GlucoseError(run {
+        val minutes = (retryAfterSeconds + 59) / 60
+        if (minutes <= 1) "Too many requests. Try again in a minute."
+        else "Too many requests. Try again in $minutes minutes."
+    })
+
     class ServerError(val code: Int, message: String) : GlucoseError(message)
 
     class ParseError(message: String, cause: Throwable? = null) : GlucoseError(message, cause)
